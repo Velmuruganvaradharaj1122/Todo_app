@@ -9,12 +9,16 @@ const totalExpenseEl = document.getElementById("total-expense");
 const netBalanceEl = document.getElementById("net-balance");
 const filterRadios = document.querySelectorAll("input[name='filter']");
 
-let entries = JSON.parse(localStorage.getItem("entries")) || [];
+let entries = [];
+try {
+  const saved = JSON.parse(localStorage.getItem("entries"));
+  if (Array.isArray(saved)) entries = saved.filter(e => e && Number.isSafeInteger(e.id) && typeof e.description === "string" && Number.isFinite(e.amount) && e.amount > 0 && ["income", "expense"].includes(e.type));
+} catch { console.warn("Unable to read saved entries"); }
 let editId = null;
 
 // Save to localStorage
 function saveEntries() {
-  localStorage.setItem("entries", JSON.stringify(entries));
+  try { localStorage.setItem("entries", JSON.stringify(entries)); } catch { alert("Unable to save entries on this device."); }
 }
 
 // Update Totals
@@ -42,7 +46,7 @@ function renderEntries() {
     
     li.innerHTML = `
       <div>
-        <p class="font-medium">${entry.description}</p>
+        <p class="font-medium"></p>
         <p class="${entry.type === "income" ? "text-green-600" : "text-red-600"}">
           ${entry.type === "income" ? "+" : "-"}₹${entry.amount}
         </p>
@@ -52,6 +56,7 @@ function renderEntries() {
         <button class="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600" onclick="deleteEntry(${entry.id})">Delete</button>
       </div>
     `;
+    li.querySelector(".font-medium").textContent = entry.description;
     entriesList.appendChild(li);
   });
 
@@ -65,7 +70,7 @@ form.addEventListener("submit", e => {
   const amount = parseFloat(amountInput.value);
   const type = form.type.value;
 
-  if (!description || isNaN(amount) || amount <= 0) {
+  if (!description || !Number.isFinite(amount) || amount <= 0) {
     alert("Please enter valid description and amount");
     return;
   }
@@ -89,7 +94,7 @@ form.addEventListener("submit", e => {
 });
 
 // Reset form
-resetBtn.addEventListener("click", () => form.reset());
+resetBtn.addEventListener("click", () => { editId = null; form.reset(); });
 
 // Edit entry
 function editEntry(id) {
